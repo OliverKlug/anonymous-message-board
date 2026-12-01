@@ -4,11 +4,29 @@ const express     = require('express');
 const bodyParser  = require('body-parser');
 const cors        = require('cors');
 
+const helmet            = require('helmet');
 const apiRoutes         = require('./routes/api.js');
 const fccTestingRoutes  = require('./routes/fcctesting.js');
 const runner            = require('./test-runner');
 
 const app = express();
+
+app.use(helmet.frameguard({ action: 'sameorigin' }));
+app.use(helmet.dnsPrefetchControl());
+app.use(helmet.referrerPolicy({ policy: 'same-origin' }));
+
+// Node no longer exposes res._headers. FCC's /_api/app-info still reads it.
+app.use(function (req, res, next) {
+  if (res._headers == null) {
+    Object.defineProperty(res, '_headers', {
+      configurable: true,
+      get: function () {
+        return res.getHeaders();
+      }
+    });
+  }
+  next();
+});
 
 app.use('/public', express.static(process.cwd() + '/public'));
 
